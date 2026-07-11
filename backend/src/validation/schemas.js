@@ -47,6 +47,10 @@ const adminUpdateReservation = Joi.object({
   status: Joi.string().valid('confirmed', 'cancelled').optional(),
 }).min(1);
 
+const assistantMessage = Joi.object({
+  message: Joi.string().trim().min(1).max(500).required(),
+});
+
 const mongoIdParam = Joi.object({
   id: Joi.string().hex().length(24).required(),
 });
@@ -60,4 +64,5 @@ module.exports = {
   updateTable,
   adminUpdateReservation,
   mongoIdParam,
+  assistantMessage,
 };

@@ -26,6 +26,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change_this_dev_secret}
       JWT_EXPIRES_IN: 7d
       CLIENT_ORIGIN: http://localhost:5173
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
 
   frontend:
     build:
