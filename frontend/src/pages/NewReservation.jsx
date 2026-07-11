@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { TIME_SLOTS, todayStr } from '../constants';
 import GuestStepper from '../components/GuestStepper';
 import TimeSlotPicker from '../components/TimeSlotPicker';
+import AssistantWidget from '../components/AssistantWidget';
 import { IconCalendar, IconCheck } from '../components/Icons';
 
 export default function NewReservation() {
@@ -71,6 +72,13 @@ export default function NewReservation() {
     setConfirmed(null);
   };
 
+  const applyAssistantParsed = (parsed) => {
+    if (parsed.date) setDate(parsed.date);
+    if (parsed.timeSlot) setTimeSlot(parsed.timeSlot);
+    if (parsed.guests) setGuests(parsed.guests);
+    toast.info('Filled in from your request — check availability when ready.');
+  };
+
   return (
     <div className="page fade-in">
       <div className="page-head">
@@ -102,7 +110,9 @@ export default function NewReservation() {
           </button>
         </div>
       ) : (
-        <div className="card form-card">
+        <>
+          <AssistantWidget onParsed={applyAssistantParsed} />
+          <div className="card form-card">
           <label htmlFor="date">Date</label>
           <input
             id="date"
@@ -169,6 +179,7 @@ export default function NewReservation() {
             </div>
           )}
         </div>
+        </>
       )}
     </div>
   );
