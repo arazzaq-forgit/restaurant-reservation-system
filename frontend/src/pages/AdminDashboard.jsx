@@ -5,14 +5,27 @@ import ConfirmModal from '../components/ConfirmModal';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
 import TimeSlotPicker from '../components/TimeSlotPicker';
+import Analytics from '../components/Analytics';
 import { todayStr } from '../constants';
-import { IconCalendar, IconEdit, IconTrash, IconCheck } from '../components/Icons';
+import { IconCalendar, IconEdit, IconTrash, IconCheck, IconSearch, IconArrowUp, IconArrowDown } from '../components/Icons';
+
+const COLUMNS = [
+  { key: 'user', label: 'Customer', sortable: false },
+  { key: 'date', label: 'Date', sortable: true },
+  { key: 'timeSlot', label: 'Time slot', sortable: true },
+  { key: 'table', label: 'Table', sortable: false },
+  { key: 'guests', label: 'Guests', sortable: true },
+  { key: 'status', label: 'Status', sortable: true },
+];
 
 export default function AdminDashboard() {
   const toast = useToast();
   const [reservations, setReservations] = useState([]);
   const [dateFilter, setDateFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState({ key: 'date', dir: 'desc' });
+  const [showAnalytics, setShowAnalytics] = useState(true);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState(null);
@@ -50,6 +63,29 @@ export default function AdminDashboard() {
       guests: confirmedAll.reduce((sum, r) => sum + r.guests, 0),
     };
   }, [reservations]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = reservations;
+    if (q) {
+      list = list.filter(
+        (r) => r.user?.name?.toLowerCase().includes(q) || r.user?.email?.toLowerCase().includes(q)
+      );
+    }
+    const sorted = [...list].sort((a, b) => {
+      let av = a[sort.key];
+      let bv = b[sort.key];
+      if (sort.key === 'guests') { av = Number(av); bv = Number(bv); }
+      if (av < bv) return sort.dir === 'asc' ? -1 : 1;
+      if (av > bv) return sort.dir === 'asc' ? 1 : -1;
+      return 0;
+    });
+    return sorted;
+  }, [reservations, search, sort]);
+
+  const toggleSort = (key) => {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
+  };
 
   const startEdit = (r) => {
     setEditingId(r._id);
@@ -91,10 +127,15 @@ export default function AdminDashboard() {
 
   return (
     <div className="page fade-in">
-      <div className="page-head">
-        <span className="eyebrow">Front of house</span>
-        <h2>All Reservations</h2>
-        <p>Every booking across the restaurant, filterable by date and status.</p>
+      <div className="page-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <span className="eyebrow">Front of house</span>
+          <h2>All Reservations</h2>
+          <p>Every booking across the restaurant, filterable and searchable.</p>
+        </div>
+        <button className="btn btn-outline btn-sm" onClick={() => setShowAnalytics((s) => !s)}>
+          {showAnalytics ? 'Hide analytics' : 'Show analytics'}
+        </button>
       </div>
 
       <div className="stat-row">
@@ -116,7 +157,16 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {showAnalytics && <div style={{ marginBottom: '1.75rem' }}><Analytics /></div>}
+
       <div className="filters card">
+        <div>
+          <label>Search customer</label>
+          <div className="search-input">
+            <IconSearch width={14} height={14} />
+            <input type="text" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+        </div>
         <div>
           <label>Filter by date</label>
           <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
@@ -129,8 +179,8 @@ export default function AdminDashboard() {
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
-        {(dateFilter || statusFilter) && (
-          <button className="btn btn-outline btn-sm" onClick={() => { setDateFilter(''); setStatusFilter(''); }}>
+        {(dateFilter || statusFilter || search) && (
+          <button className="btn btn-outline btn-sm" onClick={() => { setDateFilter(''); setStatusFilter(''); setSearch(''); }}>
             Clear filters
           </button>
         )}
@@ -140,28 +190,36 @@ export default function AdminDashboard() {
 
       {loading ? (
         <Skeleton rows={5} />
-      ) : reservations.length === 0 ? (
+      ) : visible.length === 0 ? (
         <EmptyState
           icon={<IconCalendar width={32} height={32} />}
           title="No reservations match these filters"
-          message="Try clearing the date or status filter to see the full ledger."
+          message="Try clearing the date, status or search filter to see the full ledger."
         />
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Customer</th>
-                <th>Date</th>
-                <th>Time slot</th>
-                <th>Table</th>
-                <th>Guests</th>
-                <th>Status</th>
+                {COLUMNS.map((col) => (
+                  <th
+                    key={col.key}
+                    onClick={col.sortable ? () => toggleSort(col.key) : undefined}
+                    style={col.sortable ? { cursor: 'pointer', userSelect: 'none' } : undefined}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                      {col.label}
+                      {col.sortable && sort.key === col.key && (
+                        sort.dir === 'asc' ? <IconArrowUp width={11} height={11} /> : <IconArrowDown width={11} height={11} />
+                      )}
+                    </span>
+                  </th>
+                ))}
                 <th></th>
               </tr>
             </thead>
             <tbody>
-              {reservations.map((r) => (
+              {visible.map((r) => (
                 <tr key={r._id}>
                   <td>{r.user?.name}<br /><span className="muted">{r.user?.email}</span></td>
                   {editingId === r._id ? (

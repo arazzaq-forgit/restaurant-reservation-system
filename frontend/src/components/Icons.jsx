@@ -111,3 +111,22 @@ export const IconShieldCheck = (p) => (
     <path d="m9 12 2 2 4-4" />
   </svg>
 );
+
+export const IconSearch = (p) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
+
+export const IconArrowUp = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </svg>
+);
+
+export const IconArrowDown = (p) => (
+  <svg {...base} {...p}>
+    <path d="M12 5v14M19 12l-7 7-7-7" />
+  </svg>
+);
