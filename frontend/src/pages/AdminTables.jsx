@@ -4,6 +4,7 @@ import { useToast } from '../context/ToastContext';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
+import FloorPlan from '../components/FloorPlan';
 import { IconTable, IconTrash, IconPlus } from '../components/Icons';
 
 export default function AdminTables() {
@@ -14,6 +15,8 @@ export default function AdminTables() {
   const [newTable, setNewTable] = useState({ tableNumber: '', capacity: '' });
   const [busyId, setBusyId] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [view, setView] = useState('floor');
+  const [focusedId, setFocusedId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,10 +89,16 @@ export default function AdminTables() {
 
   return (
     <div className="page fade-in">
-      <div className="page-head">
-        <span className="eyebrow">Floor plan</span>
-        <h2>Manage Tables</h2>
-        <p>Add tables, retire ones under maintenance, or remove them entirely.</p>
+      <div className="page-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <span className="eyebrow">Floor plan</span>
+          <h2>Manage Tables</h2>
+          <p>Add tables, retire ones under maintenance, or remove them entirely.</p>
+        </div>
+        <div className="view-toggle">
+          <button className={view === 'floor' ? 'active' : ''} onClick={() => setView('floor')}>Floor plan</button>
+          <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>List</button>
+        </div>
       </div>
 
       <div className="stat-row">
@@ -129,6 +138,32 @@ export default function AdminTables() {
         <Skeleton rows={4} />
       ) : tables.length === 0 ? (
         <EmptyState icon={<IconTable width={30} height={30} />} title="No tables yet" message="Add your first table above to start taking reservations." />
+      ) : view === 'floor' ? (
+        <>
+          <div className="card" style={{ marginBottom: focusedId ? '1rem' : 0 }}>
+            <FloorPlan tables={tables} onSelect={(t) => setFocusedId(t._id === focusedId ? null : t._id)} selectedId={focusedId} />
+          </div>
+          {focusedId && (() => {
+            const t = tables.find((x) => x._id === focusedId);
+            if (!t) return null;
+            return (
+              <div className="card fade-in" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <div>
+                  <strong>Table №{String(t.tableNumber).padStart(2, '0')}</strong>
+                  <span className="muted" style={{ marginLeft: '0.6rem' }}>{t.capacity} seats · {t.isActive ? 'active' : 'inactive'}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                  <button className="btn btn-outline btn-sm" onClick={() => toggleActive(t)} disabled={busyId === t._id}>
+                    {t.isActive ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button className="btn btn-danger-outline btn-sm btn-icon" onClick={() => setPendingDelete(t)} disabled={busyId === t._id} aria-label="Delete table">
+                    <IconTrash width={14} height={14} />
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+        </>
       ) : (
         <div className="table-grid">
           {tables.map((t) => (
