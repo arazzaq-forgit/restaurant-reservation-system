@@ -85,4 +85,30 @@ describe('Admin reservation management', () => {
 
     expect(res.status).toBe(409);
   });
+
+  test('analytics returns a continuous daily series and time-slot totals', async () => {
+    const { token: adminToken } = await createUser({ role: 'admin' });
+    const { token: custToken } = await createUser();
+    const table = await createTable({ tableNumber: 103, capacity: 4 });
+
+    await request(app)
+      .post('/api/reservations')
+      .set('Authorization', `Bearer ${custToken}`)
+      .send({ date: FUTURE_DATE, timeSlot: TIME_SLOTS[0], guests: 3, tableId: table._id });
+
+    const res = await request(app)
+      .get('/api/admin/analytics')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .query({ days: 30 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.byDay.length).toBe(30);
+    expect(res.body.data.totals.confirmed).toBeGreaterThanOrEqual(1);
+  });
+
+  test('customers cannot access analytics', async () => {
+    const { token } = await createUser();
+    const res = await request(app).get('/api/admin/analytics').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+  });
 });

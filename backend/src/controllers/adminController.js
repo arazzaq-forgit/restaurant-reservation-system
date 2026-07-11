@@ -95,4 +95,58 @@ const cancelAnyReservation = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: reservation });
 });
 
-module.exports = { getAllReservations, updateReservation, cancelAnyReservation };
+// @desc    Aggregated stats for the admin dashboard: reservations per day
+//          over a trailing window, and popularity by time slot.
+// @route   GET /api/admin/analytics?days=14
+// @access  Private/Admin
+const getAnalytics = asyncHandler(async (req, res) => {
+  const days = Math.min(60, Math.max(1, Number(req.query.days) || 14));
+
+  const start = new Date();
+  start.setDate(start.getDate() - (days - 1));
+  const startStr = start.toISOString().slice(0, 10);
+
+  const [byDay, byTimeSlot, totals] = await Promise.all([
+    Reservation.aggregate([
+      { $match: { status: 'confirmed', date: { $gte: startStr } } },
+      { $group: { _id: '$date', reservations: { $sum: 1 }, guests: { $sum: '$guests' } } },
+      { $sort: { _id: 1 } },
+    ]),
+    Reservation.aggregate([
+      { $match: { status: 'confirmed' } },
+      { $group: { _id: '$timeSlot', count: { $sum: 1 } } },
+      { $sort: { _id: 1 } },
+    ]),
+    Reservation.aggregate([
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
+  ]);
+
+  // Fill in zero-count days so the chart has a continuous x-axis rather
+  // than gaps for days with no bookings.
+  const byDayMap = new Map(byDay.map((d) => [d._id, d]));
+  const series = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    const found = byDayMap.get(key);
+    series.push({ date: key, reservations: found?.reservations || 0, guests: found?.guests || 0 });
+  }
+
+  const totalsMap = Object.fromEntries(totals.map((t) => [t._id, t.count]));
+
+  res.status(200).json({
+    success: true,
+    data: {
+      byDay: series,
+      byTimeSlot: byTimeSlot.map((t) => ({ timeSlot: t._id, count: t.count })),
+      totals: {
+        confirmed: totalsMap.confirmed || 0,
+        cancelled: totalsMap.cancelled || 0,
+      },
+    },
+  });
+});
+
+module.exports = { getAllReservations, updateReservation, cancelAnyReservation, getAnalytics };
