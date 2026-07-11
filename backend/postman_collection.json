@@ -199,6 +199,31 @@
       ]
     },
     {
+      "name": "AI Assistant",
+      "item": [
+        {
+          "name": "Assistant status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "url": "{{baseUrl}}/assistant/status"
+          }
+        },
+        {
+          "name": "Parse a booking request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"table for 4 tomorrow night\"\n}" },
+            "url": "{{baseUrl}}/assistant/parse"
+          }
+        }
+      ]
+    },
+    {
       "name": "Admin",
       "item": [
         {
@@ -215,6 +240,14 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
             "url": "{{baseUrl}}/admin/reservations?date=2026-08-01"
+          }
+        },
+        {
+          "name": "Analytics (14-day trend + slot popularity)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/admin/analytics?days=14"
           }
         },
         {

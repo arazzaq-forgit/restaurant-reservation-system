@@ -31,6 +31,10 @@ docker compose exec backend npm run seed
 - Backend API: http://localhost:5000/api
 - Seeded logins: `admin@restaurant.com` / `admin123` and
   `jane@example.com` / `password123`
+- Optional: export `GROQ_API_KEY=...` before `docker compose up` to enable
+  the AI booking assistant on the customer booking page (see [AI Booking
+  Assistant](#ai-booking-assistant-optional) below) — everything else
+  works with or without it.
 
 ## Manual Setup (without Docker)
 
@@ -44,7 +48,8 @@ docker compose exec backend npm run seed
 cd backend
 cp .env.example .env
 # edit .env: set MONGO_URI to your MongoDB connection string,
-# and set JWT_SECRET to a long random string
+# set JWT_SECRET to a long random string, and (optionally) GROQ_API_KEY
+# to enable the AI booking assistant
 npm install
 npm run seed     # creates an admin user, a sample customer, and 6 tables
 npm run dev       # starts the API on http://localhost:5000
@@ -240,6 +245,43 @@ than default component styling:
 - Fully responsive down to mobile, including a collapsing nav menu, and
   visible keyboard focus states throughout.
 
+## AI Booking Assistant (optional)
+
+The customer booking page includes a natural-language assistant: type
+something like *"table for 4 tomorrow night"* and it fills in the date,
+time slot and guest count for you, ready to check availability.
+
+- Backend: `POST /api/assistant/parse` sends the message to Groq's
+  OpenAI-compatible chat completions API (`backend/src/utils/aiClient.js`)
+  with a system prompt listing today's date and the restaurant's fixed
+  time slots, and asks for strict JSON back.
+- **Fully optional** — if `GROQ_API_KEY` isn't set, `GET
+  /api/assistant/status` reports `configured: false` and the widget
+  simply doesn't render; the manual booking form works exactly the same
+  either way.
+- Get a free key at https://console.groq.com, put it in
+  `backend/.env` as `GROQ_API_KEY` (and optionally `GROQ_MODEL`,
+  default `llama-3.3-70b-versatile`).
+- Tests in `backend/tests/assistant.test.js` mock the Groq call, so the
+  suite never makes a real network request.
+
+## Admin: Analytics, Search, and Floor Plan
+
+Beyond the required list/filter/update/cancel functionality, the admin
+dashboard adds:
+
+- **Analytics** (`GET /api/admin/analytics`, computed via a MongoDB
+  aggregation pipeline): a 14-day reservations trend line and a
+  time-slot popularity bar chart, rendered with Recharts. Zero-count
+  days are filled in server-side so the chart's x-axis stays continuous.
+- **Search & sortable columns** on the reservations ledger — filter by
+  customer name/email client-side, and click any sortable column header
+  to reorder by date, time slot, guests or status.
+- **Floor plan view** for table management (`FloorPlan.jsx`): tables
+  render as shapes sized roughly by capacity and color-coded by active/
+  inactive status, so admins get an at-a-glance feel for the room instead
+  of only a list. A "List" toggle switches back to the detailed card view.
+
 ## API Overview
 
 | Method | Route                          | Access          | Description |
@@ -258,6 +300,9 @@ than default component styling:
 | GET    | /api/admin/reservations          | Admin            | List all (filter by date/status) |
 | PUT    | /api/admin/reservations/:id      | Admin            | Update any reservation |
 | DELETE | /api/admin/reservations/:id      | Admin            | Cancel any reservation |
+| GET    | /api/admin/analytics             | Admin            | Reservation trend + time-slot popularity data |
+| GET    | /api/assistant/status            | Private          | Whether the AI assistant is configured |
+| POST   | /api/assistant/parse             | Customer         | Parse a free-text booking request into date/timeSlot/guests |
 
 All error responses follow `{ success: false, message }` with the
 appropriate HTTP status (400 validation, 401 auth, 403 forbidden, 404 not
