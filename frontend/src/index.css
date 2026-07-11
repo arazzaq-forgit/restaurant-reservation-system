@@ -469,3 +469,75 @@ input[aria-invalid="true"] { border-color: var(--brick); }
   .hero { grid-template-columns: 1fr; padding-top: 1.5rem; }
   .hero h1 { font-size: 2.2rem; max-width: none; }
 }
+
+/* ===================== Additions: AI assistant, analytics, floor plan ===================== */
+
+/* ------------------------------- Motion & micro-interactions ------------------------------ */
+@media (prefers-reduced-motion: no-preference) {
+  .card, .ticket, .table-pick, .stat-card, .floor-table {
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .ticket:hover, .table-pick:hover:not(:disabled), .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .btn { transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease; }
+  .ticket-grid > .ticket, .table-grid > .table-pick {
+    animation: fadeIn 0.35s ease both;
+  }
+  .ticket-grid > .ticket:nth-child(2), .table-grid > .table-pick:nth-child(2) { animation-delay: 0.04s; }
+  .ticket-grid > .ticket:nth-child(3), .table-grid > .table-pick:nth-child(3) { animation-delay: 0.08s; }
+  .ticket-grid > .ticket:nth-child(4), .table-grid > .table-pick:nth-child(4) { animation-delay: 0.12s; }
+  .ticket-grid > .ticket:nth-child(5), .table-grid > .table-pick:nth-child(5) { animation-delay: 0.16s; }
+  .ticket-grid > .ticket:nth-child(n+6), .table-grid > .table-pick:nth-child(n+6) { animation-delay: 0.2s; }
+}
+
+/* ------------------------------------- AI assistant widget -------------------------------- */
+.assistant-widget { margin-bottom: 1.25rem; max-width: 460px; }
+.assistant-head { display: flex; align-items: flex-start; gap: 0.65rem; }
+.assistant-avatar {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--wine-tint); color: var(--wine);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.assistant-thread { margin: 0.9rem 0; display: flex; flex-direction: column; gap: 0.5rem; max-height: 220px; overflow-y: auto; }
+.assistant-msg { padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.86rem; max-width: 90%; }
+.assistant-msg p { margin: 0 0 0.35rem; }
+.assistant-msg.user { background: var(--paper); align-self: flex-end; }
+.assistant-msg.assistant { background: var(--wine-tint); }
+.assistant-msg.assistant.error, .assistant-msg[data-error="true"] { background: var(--brick-tint); }
+.assistant-input-row { flex-direction: row; gap: 0.5rem; }
+.assistant-input-row input { flex: 1; margin-top: 0; }
+
+.admin-surface .assistant-widget .assistant-msg.user { background: #1c1e22; }
+
+/* ------------------------------------------ Analytics -------------------------------------- */
+.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.chart-card h3 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+
+/* -------------------------------------------- Search ---------------------------------------- */
+.search-input { display: flex; align-items: center; gap: 0.4rem; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 0.6rem; background: var(--paper-raised); }
+.search-input svg { flex-shrink: 0; color: var(--ink-soft); }
+.search-input input { border: none; padding: 0.55rem 0; background: transparent; }
+.search-input input:focus { outline: none; }
+.admin-surface .search-input { background: #1c1e22; border-color: var(--charcoal-line); }
+
+/* ---------------------------------------- View toggle ---------------------------------------- */
+.view-toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.view-toggle button { border: none; background: transparent; padding: 0.35rem 0.85rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--ink-soft); }
+.view-toggle button.active { background: var(--wine); color: white; }
+.admin-surface .view-toggle { border-color: var(--charcoal-line); }
+.admin-surface .view-toggle button { color: #a7a29a; }
+
+/* ------------------------------------------ Floor plan ---------------------------------------- */
+.floor-plan { display: flex; flex-wrap: wrap; gap: 1.1rem; padding: 0.5rem; }
+.floor-table {
+  border: 2px solid var(--brass); background: var(--brass-tint); cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: var(--ink);
+}
+.floor-table.inactive { border-color: var(--line); background: var(--paper); color: var(--ink-soft); border-style: dashed; }
+.floor-table.selected { border-color: var(--wine); box-shadow: 0 0 0 3px var(--wine-tint); }
+.floor-table:disabled { cursor: default; }
+.floor-table-num { font-family: var(--font-mono); font-weight: 700; font-size: 0.78rem; }
+.floor-table-cap { font-size: 0.62rem; color: var(--ink-soft); }
+.admin-surface .floor-table.inactive { background: #1c1e22; }
